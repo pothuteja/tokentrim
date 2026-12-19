@@ -12,3 +12,18 @@
 **Learned:** Applying levers sequentially (downgrade -> routing -> caching -> batch -> committed) is critical; computing caching on the pre-downgrade model dramatically inflates fake savings.
 **Stuck on:** Deciding the cleanest way to model DeepSeek's off-peak discount without double-counting batch savings; solved by setting `batchDiscount: 0` on the off-peak SKU.
 **Tomorrow:** Build the manual multi-line workload form with `localStorage` persistence, the plain-English AI intake API route with Zod validation, rate limiting, daily spend cap, and `PROMPTS.md`.
+## Day 3
+2026-12-18
+**Hours worked:** 0
+**Shipped today:** Paused development for the day.
+**Learned:** Skipping a day removes the buffer for the 5-day commit rule, so commits are required on Dec 19, 20, and 21.
+**Stuck on:** Reaching out to developers who pay for LLM APIs for customer conversations.
+**Tomorrow:** Push the plain-English AI intake backend, Zod validation tests, rate limiting, and PROMPTS.md, then start the outreach messages.
+
+## Day 4
+2026-12-19
+**Hours worked:** 2
+**Shipped today:** Built the server-side AI intake endpoint (`src/app/api/intake/route.ts`), two-layer Gemini + Zod schema validation (`src/lib/intake-schema.ts`), per-IP rate limiting + $5/day cap (`src/lib/rate-limit.ts`), 5 LLM validation tests (`src/lib/intake-schema.test.ts`), and `PROMPTS.md`.
+**Learned:** Passing a lightweight JSON schema to Gemini and running strict numeric bounds checks in Zod avoids provider schema rejections while still catching invalid outputs.
+**Stuck on:** Nothing blocking on the backend; need to complete the frontend UI, Supabase/Resend wiring, deployment, and entrepreneurial docs over the next two days.
+**Tomorrow:** Build the multi-line workload form, plain-English intake UI, results page with Recharts, lead capture, and shareable report URL, then deploy to Vercel.

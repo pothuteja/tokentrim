@@ -2,7 +2,7 @@
   "name": "llm-cost-optimizer",
   "version": "0.1.0",
   "private": true,
- "scripts": {
+  "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
@@ -11,6 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@google/genai": "^3.12.0",
     "lucide-react": "^1.93.0",
     "next": "16.5.2",
     "react": "19.3.1",
