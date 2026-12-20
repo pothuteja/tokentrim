@@ -98,6 +98,6 @@ export function estimateGeminiCallCostUsd(
   inputTokens: number,
   outputTokens: number
 ): number {
-  // Using gemini-2.5-flash-lite rates ($0.10 / 1M in, $0.40 / 1M out) as baseline
-  return (inputTokens / 1_000_000) * 0.1 + (outputTokens / 1_000_000) * 0.4;
+  // Using gemini-3.5-flash-lite paid-tier rates ($0.30 / 1M in, $2.50 / 1M out) as conservative cap baseline
+  return (inputTokens / 1_000_000) * 0.3 + (outputTokens / 1_000_000) * 2.5;
 }

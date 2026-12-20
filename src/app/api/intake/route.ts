@@ -13,8 +13,8 @@ import {
   reconcileDailySpend,
 } from "@/lib/rate-limit";
 
-const REQUEST_TIMEOUT_MS = 12_000;
-const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash-lite";
+const REQUEST_TIMEOUT_MS = 15_000;
+const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 
 function getClientIp(req: NextRequest): string {
   const forwarded = req.headers.get("x-forwarded-for");
@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
       {
         ok: false,
         fallback: true,
-        message: "Invalid request body. Please use the manual form below.",
+        message: "Invalid request body. Enter your workload in the table below.",
       },
       { status: 400 }
     );
@@ -65,11 +65,12 @@ export async function POST(req: NextRequest) {
       : "";
 
   if (!rawPrompt) {
+    console.error("[/api/intake] missing or non-string 'prompt' field. Got keys:", body && typeof body === "object" ? Object.keys(body) : typeof body);
     return NextResponse.json(
       {
         ok: false,
         fallback: false,
-        message: "Please describe your LLM workload before clicking Parse.",
+        message: "Enter a workload description before running extraction.",
       },
       { status: 400 }
     );
@@ -80,21 +81,20 @@ export async function POST(req: NextRequest) {
       {
         ok: false,
         fallback: false,
-        message: `Please keep your description under ${MAX_INTAKE_CHARS} characters (currently ${rawPrompt.length}).`,
+        message: `Keep your description under ${MAX_INTAKE_CHARS} characters (currently ${rawPrompt.length}).`,
       },
       { status: 400 }
     );
   }
 
-  // Graceful fallback when AI is disabled or key is not configured
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey || apiKey === "your_api_key_here") {
     return NextResponse.json(
       {
         ok: false,
         fallback: true,
         message:
-          "AI intake is currently turned off (missing server API key). Please enter your workload manually below.",
+          "AI extraction is disabled (no server API key configured). Use the manual workload table below.",
       },
       { status: 503 }
     );
@@ -113,7 +113,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const model = process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
+  const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
 
   try {
     const ai = new GoogleGenAI({ apiKey });
@@ -123,8 +123,7 @@ export async function POST(req: NextRequest) {
         contents: rawPrompt,
         config: {
           systemInstruction: INTAKE_SYSTEM_PROMPT,
-          temperature: 0.1,
-          maxOutputTokens: 2048,
+          maxOutputTokens: 4096,
           responseMimeType: "application/json",
           responseJsonSchema: GEMINI_RESPONSE_JSON_SCHEMA,
         },
@@ -145,12 +144,13 @@ export async function POST(req: NextRequest) {
     const validated = parseAndValidateIntakeOutput(rawText);
 
     if (!validated.ok) {
+      console.error("[/api/intake] schema validation failed:", validated.error);
       return NextResponse.json(
         {
           ok: false,
           fallback: true,
           message:
-            "We couldn't safely parse the AI response. Please review and fill in the manual form below.",
+            "The extracted payload failed validation. Use the manual workload table below.",
         },
         { status: 502 }
       );
@@ -162,16 +162,23 @@ export async function POST(req: NextRequest) {
       assumptions: validated.data.assumptions,
     });
   } catch (err) {
+    console.error("[/api/intake] Gemini call failed:", err);
     const isTimeout = err instanceof Error && err.message === "AI_TIMEOUT";
+    const errText = err instanceof Error ? err.message : "";
+    const isRateLimited =
+      errText.includes("429") || errText.includes("RESOURCE_EXHAUSTED");
+
     return NextResponse.json(
       {
         ok: false,
         fallback: true,
         message: isTimeout
-          ? "AI parsing took too long and timed out. Please enter your workload manually below."
-          : "AI intake is temporarily unavailable. Please enter your workload manually below.",
+          ? "AI extraction timed out after 15 seconds. Use the manual workload table below."
+          : isRateLimited
+            ? "AI extraction hit the provider rate limit. Wait a minute or use the manual table below."
+            : "AI extraction is currently unavailable. Check your server log or use the manual table below.",
       },
-      { status: isTimeout ? 504 : 502 }
+      { status: isTimeout ? 504 : isRateLimited ? 429 : 502 }
     );
   }
 }
