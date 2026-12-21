@@ -1,36 +1,82 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TokenTrim — LLM API Cost Audit
 
-## Getting Started
+Compare **18 models across 6 providers** on model downgrades, prompt caching, batch pricing, and smart routing—**no login required, deterministic math, and zero-PII shareable report links**.
 
-First, run the development server:
+- **Live App:** https://tokentrim-eta-five.vercel.app
+- **Live Sample Report:** https://tokentrim-eta-five.vercel.app/r/9e2fd342-faf3-412a-bc7c-c5954e6cc372
+- **Repository:** https://github.com/pothuteja/tokentrim
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Key Features
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- **Optional Plain-English Intake (`POST /api/intake`):** Paste a workload description (up to 1,500 chars) or pick `Example 1`–`Example 3` to extract editable workload rows via `gemini-3.5-flash-lite`. **AI never calculates cost.**
+- **Deterministic Savings Engine:** Edit provider, model, task type, quality bar, monthly requests, and token sizes—every calculation runs locally in TypeScript.
+- **Auto-Saved Locally (F5-Friendly):** Uses `useSyncExternalStore` with a flat gray loading skeleton so refreshing never flashes default sample rows.
+- **Shareable Zero-PII Reports (`POST /api/reports` & `/r/[id]`):** Saves sanitized audit snapshots to Supabase Postgres, emails the share link via Resend, and generates a dynamic PNG `opengraph-image` card. Email, company name, role, and spend band never appear on `/r/[id]` or in its HTML source.
+- **Graceful Fallbacks:** Clear inline fallback if Gemini returns transient `503` errors, plus a clean `Report unavailable` page for missing or invalid UUIDs.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Tech Stack
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- **Framework:** Next.js 16.5 (App Router, Server Components, Cache Components / PPR), TypeScript
+- **AI Intake:** Google Gemini API (`@google/genai`, `gemini-3.5-flash-lite`)
+- **Database:** Supabase (PostgreSQL, server-side `service_role` client)
+- **Email:** Resend (transactional report delivery)
+- **Hosting & CI:** Vercel (`tokentrim-eta-five.vercel.app`) + GitHub Actions (`.github/workflows/`)
 
-## Learn More
+## Local Setup
 
-To learn more about Next.js, take a look at the following resources:
+1. **Install dependencies:**
+   ```bash
+   npm install
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+2. **Create `.env.local` (never commit this file):**
+   ```env
+   GEMINI_API_KEY=your_gemini_api_key
+   GEMINI_MODEL=gemini-3.5-flash-lite
+   SUPABASE_URL=https://your-project-ref.supabase.co
+   SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
+   RESEND_API_KEY=re_your_resend_api_key
+   RESEND_FROM_EMAIL=TokenTrim <onboarding@resend.dev>
+   NEXT_PUBLIC_SITE_URL=http://localhost:3000
+   ```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+3. **Grant least-privilege permissions in Supabase SQL Editor:**
+   ```sql
+   GRANT SELECT, INSERT ON public.reports TO service_role;
+   ```
 
-## Deploy on Vercel
+4. **Run tests & development server:**
+   ```bash
+   npm test
+   npm run dev
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+5. **Production build check:**
+   ```bash
+   npm run build
+   ```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Live Verification Status (2026-12-21)
+
+- **Vercel Production Build:** Ready in `45s` (`https://tokentrim-eta-five.vercel.app`)
+- **AI Intake (`POST /api/intake`):** Passed (recovered cleanly after transient Gemini `503` spike; fallback banner verified)
+- **F5 Persistence Skeleton:** Passed
+- **Save + Supabase + Resend (`POST /api/reports`):** Passed (`https://tokentrim-eta-five.vercel.app/r/9e2fd342-faf3-412a-bc7c-c5954e6cc372`)
+- **Zero-PII Audit on `/r/[id]` & View Page Source:** Passed
+- **Dynamic OG Card (`/r/[id]/opengraph-image`):** Passed using production HTTPS origin
+- **Invalid UUID (`/r/00000000-0000-0000-0000-000000000000`):** Passed (`Report unavailable`)
+- **Lighthouse (Mobile / Desktop):** Not yet measured — run Chrome DevTools Lighthouse on the live URL and record results in `METRICS.md`.
+
+## Documentation Index
+
+- **Engineering:** `ARCHITECTURE.md` · `MODEL_TIERS.md` · `PROMPTS.md` · `TESTS.md` · `AGENTS.md`
+- **Product, GTM & Economics:** `GTM.md` · `UNIT_ECONOMICS.md` · `LANDING_COPY.md` · `METRICS.md` · `CUSTOMER_CONVERSATIONS.md`
+- **Build History:** `BUILD_LOG.md` · `DEVLOG.md` · `RETRO.md`
+
+## Privacy Note
+
+Avoid entering secrets or confidential customer prompt content into the optional plain-English AI intake box—the live demo runs on the Gemini API free tier. The manual workload table runs completely client-side with zero LLM calls.
+
+## License & Author
+
+Built by **Teja Pothu** (`pothuteja`) — https://github.com/pothuteja · https://www.linkedin.com/in/teja-pothu-791b9b32b

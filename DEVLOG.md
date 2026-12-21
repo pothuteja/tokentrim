@@ -27,3 +27,12 @@
 **Learned:** Passing a lightweight JSON schema to Gemini and running strict numeric bounds checks in Zod avoids provider schema rejections while still catching invalid outputs.
 **Stuck on:** Nothing blocking on the backend; need to complete the frontend UI, Supabase/Resend wiring, deployment, and entrepreneurial docs over the next two days.
 **Tomorrow:** Build the multi-line workload form, plain-English intake UI, results page with Recharts, lead capture, and shareable report URL, then deploy to Vercel.
+
+2026-12-20 — Workbench Polish & Persistence Push (`9f9696d`)
+Wrapped up the flat workbench redesign, fixed F5 hydration flashing with `useSyncExternalStore` and a gray skeleton placeholder, split intake vs lead rate limits, and wired `/api/reports` + `/r/[id]` end to end. Confirmed clean `git status` (`.env.local` ignored), ran `npm test`, and pushed commit `9f9696d` to `pothuteja/tokentrim` with CI green.
+2026-12-21 — Production Launch, Real `503` Spike & Final Docs
+Deployed `pothuteja/tokentrim` to Vercel (`https://tokentrim-eta-five.vercel.app`). Two small gotchas along the way:
+My local folder is `llm-cost-optimizer` while the GitHub repo is `tokentrim`, so Vercel's Configure GitHub App needed repository access granted to `tokentrim` via `github.com/settings/installations`.
+Vercel blocks `NEXT_PUBLIC_SITE_URL` from being saved as a Secret because Next.js exposes `NEXT_PUBLIC_*` prefixes to the browser—switching it to Config (no trailing slash) and redeploying once fixed absolute URLs for emailed links and `og:image`.
+First live intake click returned `"AI extraction is currently unavailable"`, which looked scary until Vercel Logs showed HTTP `503 UNAVAILABLE` (`"This model is currently experiencing high demand"`) on `gemini-3.5-flash-lite` across 3 attempts between 20:51:47 and 20:51:53 IST. Nice proof that our keys, SDK, and graceful fallback banner all worked—and a retry minutes later passed cleanly with the same model. (Good backlog item: add a multi-model Gemini fallback chain so future visitors don't see random spikes.)
+Verified the live saved report `https://tokentrim-eta-five.vercel.app/r/9e2fd342-faf3-412a-bc7c-c5954e6cc372`: zero PII on page or source, `og:image` points to production HTTPS and renders the PNG, F5 shows only the skeleton before restoring state, and `/r/00000000-0000-0000-0000-000000000000` returns `Report unavailable`. Finalized all engineering, GTM, economics, metrics, discovery, and retro docs for the Dec 21 deadline.

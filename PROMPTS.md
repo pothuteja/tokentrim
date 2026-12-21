@@ -66,3 +66,16 @@ A simplified JSON Schema (`GEMINI_RESPONSE_JSON_SCHEMA`) enforces shape and enum
 * **Per-IP rate limit:** 10 requests per hour per IP (`429` with manual fallback).
 * **Global daily caps:** 500 requests/day and a **$5.00/day** hard cap with conservative upfront reservation (`$0.005`/call) reconciled against `usageMetadata` after each response (`503` with manual fallback).
 * **Timeout & key absence:** 12-second timeout and clean `503` fallback if `GEMINI_API_KEY` is unset.
+
+Active Model Configuration Update (Verified 2026-12-21)
+Environment Variable: `GEMINI_MODEL=gemini-3.5-flash-lite`
+Role: Optional `POST /api/intake` route only—converts plain-English workload descriptions (≤1,500 chars) into structured, editable JSON rows. Never calculates prices or savings.
+Published Model Specs & Pricing (Google AI Studio, verified Dec 2026):
+Model code: `gemini-3.5-flash-lite` (Stable, updated July 2026)
+Token limits: `1,048,576` input / `65,536` output; structured outputs supported
+Free tier: `$0` (note: inputs may be used to improve Google products)
+Paid tier: `$0.30` / 1M input tokens · `$2.50` / 1M output tokens (incl. thinking tokens) · `$0.03` / 1M cached input (+ `$1.00` / 1M tokens/hour storage); data not used to improve Google products
+Operational Observation (2026-12-21):
+Experienced transient HTTP `503 UNAVAILABLE` high-demand errors on free tier (20:51:47–20:51:53 IST); recovered automatically on retry with the same model.
+Fallback UI alert: "AI extraction is currently unavailable. Check your server log or use the manual table below."
+Recommended Resilience Upgrade: Implement a sequential fallback chain across alternate free-tier Gemini Flash models on transient statuses (`503`, `429`, `500`, `504`) while omitting deprecated sampling parameters (`temperature`, `top_p`, `top_k`).
